@@ -1,5 +1,5 @@
 'use client';
-
+import { NativeBottomTabs } from "@/app/_components/native-tabs";
 // The farmer's app: phone-first, simple, read-only for everything the cooperative controls.
 import { navigate } from '@/lib/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -49,7 +49,7 @@ export default function FarmerLayout({ children }: { children: ReactNode }) {
   const active = (href: string) => (href === '/farmer' ? pathname === href : pathname.startsWith(href));
   return (
     <div className="min-h-dvh bg-mo-canvas text-mo-ink">
-      <header className="sticky top-0 z-30 border-b border-mo-line bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-mo-line bg-white/95 backdrop-blur safe-top">
         <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-2.5">
           <p className="truncate text-sm font-semibold">{state.name}</p>
           <button
@@ -62,8 +62,9 @@ export default function FarmerLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-md px-4 pb-28 pt-4">{children}</main>
-      <nav aria-label="Farmer" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-mo-line bg-white">
+      <main className="mx-auto max-w-md px-4 pb-28 pt-4 pb-24 md:pb-8">{children}</main>
+      <NativeBottomTabs />
+      <nav aria-label="Farmer" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-mo-line bg-white safe-top">
         <ul className="mx-auto grid max-w-md grid-cols-4">
           {NAV.map(({ href, label, icon: Icon }) => {
             const on = active(href);

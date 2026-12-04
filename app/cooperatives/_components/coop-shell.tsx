@@ -188,7 +188,7 @@ export function CoopShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-[#F6F7F4] text-[#17221D]">
       <aside className={`fixed inset-y-0 left-0 hidden lg:block ${collapsed ? 'w-16' : 'w-60'}`}>{sidebar(collapsed)}</aside>
 
-      <header className="sticky top-0 z-30 border-b border-[#DDE3DE] bg-white px-4 py-2 lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-[#DDE3DE] bg-white px-4 py-2 lg:hidden safe-top">
        <div className="flex items-center justify-between gap-2">
         <TenantSwitcher compact name={overview.cooperative.name} status={tenantStatus(overview.cooperative.status)} />
         <span className="flex items-center gap-1">

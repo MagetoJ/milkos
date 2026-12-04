@@ -102,7 +102,7 @@ export function CollectorShell({
 
   return (
     <div className="min-h-dvh bg-[#F6F7F4] text-[#17221D]">
-      <header className="sticky top-0 z-30 border-b border-[#DDE3DE] bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-[#DDE3DE] bg-white/95 backdrop-blur safe-top">
         <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-2.5">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{cooperativeName ?? 'MilkOS'}</p>
@@ -140,7 +140,7 @@ export function CollectorShell({
       )}
 
       {!inWizard && (
-        <nav aria-label="Collector" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#DDE3DE] bg-white">
+        <nav aria-label="Collector" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#DDE3DE] bg-white safe-top">
           <ul className="mx-auto grid max-w-md grid-cols-5">
             {NAV.map(({ href, label, icon: Icon }) => {
               const on = active(href);
