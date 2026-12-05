@@ -42,11 +42,21 @@ export interface SyncStatusResponse {
   last_24h: { applied: number; rejected: number; conflicts: number };
 }
 
+function getSyncUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const raw = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) {
+    return `/api/v1/sync${normalizedPath}`;
+  }
+  const base = raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
+  return `${base}/sync${normalizedPath}`;
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getSession()?.token;
   let res: Response;
   try {
-    res = await fetch(`/api/v1/sync${path}`, {
+    res = await fetch(getSyncUrl(path), {
       credentials: 'same-origin',
       cache: 'no-store',
       ...init,

@@ -14,6 +14,15 @@ interface LoginApiResponse {
 
 const VALID_ROLES: readonly UserRole[] = ['SUPER_ADMIN', 'COOP_ADMIN', 'MANAGER', 'COLLECTOR', 'FARMER']
 
+/** Normalizes NEXT_PUBLIC_API_URL so `/api/v1` is never duplicated or dropped. */
+function getApiBaseUrl(): string {
+  const raw = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '')
+  if (!raw) {
+    return '/api/v1'
+  }
+  return raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`
+}
+
 /** FastAPI returns `detail` as a string, or as an array of validation errors (422). */
 function readDetail(detail: LoginApiResponse['detail']): string | undefined {
   if (typeof detail === 'string') return detail
@@ -22,9 +31,11 @@ function readDetail(detail: LoginApiResponse['detail']): string | undefined {
 }
 
 export async function loginUser(payload: LoginPayload): Promise<AuthResponse> {
+  const loginUrl = `${getApiBaseUrl()}/auth/login`
+
   let res: Response
   try {
-    res = await fetch('/api/v1/auth/login', {
+    res = await fetch(loginUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ identifier: payload.identifier, password: payload.password }),

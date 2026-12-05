@@ -6,6 +6,7 @@ import { AdminShell } from './_components/admin-shell';
 import { SuperadminDataProvider } from './_components/superadmin-data';
 import { ToastProvider } from './_components/toast';
 import { SuperadminOffline } from './_components/superadmin-offline';
+import { LoadingScreen } from '@/app/_components/loading-spinner';
 import { useActiveRefresh } from '@/app/hooks/use-active-refresh';
 import { OfflineProvider } from '@/components/offline/offline-provider';
 import { homeFor, loginUrl } from '@/lib/auth';
@@ -60,11 +61,7 @@ export default function SuperadminLayout({ children }: { children: ReactNode }) 
   }
 
   if (state.status === 'checking') {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F7F4] text-sm text-[#5E6B64]">
-        Checking your access…
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (state.status === 'cached') {

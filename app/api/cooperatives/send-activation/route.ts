@@ -1,37 +1,58 @@
-import { NextResponse } from "next/server";
-import { getResend } from "@/lib/email/resend";
-import { CooperativeActivationEmail } from "@/components/emails/CooperativeActivation";
+import { NextRequest, NextResponse } from "next/server";
+import { sendEmail } from "@/app/lib/email";
 
-export async function POST(req: Request) {
+interface SendActivationPayload {
+  email?: string;
+  cooperativeName?: string;
+  activationUrl?: string;
+  token?: string;
+}
+
+export async function POST(req: NextRequest) {
   try {
-    const { cooperativeEmail, cooperativeName, activationToken } = await req.json();
+    const body = (await req.json()) as SendActivationPayload;
+    const email = body.email?.trim();
+    const cooperativeName = body.cooperativeName?.trim() || "your cooperative";
 
-    if (!cooperativeEmail || !cooperativeName || !activationToken) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    if (!email) {
+      return NextResponse.json(
+        { error: "email is required" },
+        { status: 400 }
+      );
     }
 
-    const resend = getResend();
+    const baseUrl = process.env.APP_URL || req.nextUrl.origin;
+    const activationLink =
+      body.activationUrl ||
+      (body.token
+        ? `${baseUrl}/activate-account?token=${encodeURIComponent(body.token)}`
+        : `${baseUrl}/activate-account`);
 
-    // Default domain during testing is 'onboarding@resend.dev'
-    // Replace with your verified domain (e.g., 'onboarding@milkos.app') once configured in Resend.
-    const sender = process.env.NODE_ENV === "production"
-      ? "MilkOS Onboarding <onboarding@milkos.app>"
-      : "MilkOS Onboarding <onboarding@resend.dev>";
-
-    const { data, error } = await resend.emails.send({
-      from: sender,
-      to: [cooperativeEmail],
-      subject: `Activate Your Cooperative Account — ${cooperativeName}`,
-      react: CooperativeActivationEmail({ cooperativeName, activationToken }),
+    await sendEmail({
+      to: email,
+      subject: `Activate your MilkOS cooperative account (${cooperativeName})`,
+      text: `You have been invited to activate ${cooperativeName} on MilkOS. Open this link to continue: ${activationLink}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827;">
+          <h2>Activate your MilkOS Cooperative Account</h2>
+          <p>You have been invited to set up and activate <strong>${cooperativeName}</strong> on MilkOS.</p>
+          <p>
+            <a href="${activationLink}" style="display: inline-block; padding: 10px 18px; background-color: #16a34a; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: 600;">
+              Activate Account
+            </a>
+          </p>
+          <p style="font-size: 13px; color: #4b5563;">
+            If the button does not work, copy and paste this link into your browser:<br />
+            <a href="${activationLink}">${activationLink}</a>
+          </p>
+        </div>
+      `,
     });
 
-    if (error) {
-      return NextResponse.json({ error }, { status: 400 });
-    }
-
-    return NextResponse.json({ success: true, data });
-  } catch (err: unknown) {
-    const errMessage = err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json({ error: errMessage || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ ok: true, email });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to send activation email";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

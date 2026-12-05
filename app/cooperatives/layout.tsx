@@ -3,6 +3,7 @@
 import { navigate } from '@/lib/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import { LoadingScreen } from '@/app/_components/loading-spinner';
 import { useActiveRefresh } from '@/app/hooks/use-active-refresh';
 import { ToastProvider } from '@/app/superadmin/_components/toast';
 import { OfflineProvider } from '@/components/offline/offline-provider';
@@ -88,7 +89,7 @@ export default function CooperativesLayout({ children }: { children: ReactNode }
   }
 
   if (state.status === 'checking') {
-    return <div className="flex min-h-screen items-center justify-center bg-[#F6F7F4] text-sm text-[#5E6B64]">Checking your access…</div>;
+    return <LoadingScreen />;
   }
 
   return (

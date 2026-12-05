@@ -13,8 +13,16 @@ export interface ConnectivityState {
 
 type Listener = (state: ConnectivityState) => void;
 
-const HEALTH_URL = '/api/v1/health';
 const PROBE_TIMEOUT_MS = 5000;
+
+function getHealthUrl(): string {
+  const raw = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) {
+    return '/api/v1/health';
+  }
+  const base = raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
+  return `${base}/health`;
+}
 
 let state: ConnectivityState = {
   network: typeof navigator === 'undefined' ? true : navigator.onLine,
@@ -74,7 +82,7 @@ export function probe(): Promise<boolean> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
     try {
-      const res = await fetch(HEALTH_URL, { cache: 'no-store', signal: controller.signal });
+      const res = await fetch(getHealthUrl(), { cache: 'no-store', signal: controller.signal });
       // The Next.js proxy answers 5xx when the API itself is down.
       const ok = res.ok;
       reportRequest(ok);

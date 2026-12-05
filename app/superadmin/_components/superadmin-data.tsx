@@ -71,9 +71,9 @@ export function SuperadminDataProvider({ children }: { children: ReactNode }) {
       fetchPendingApplications(),
       fetchPendingPayments(),
     ]);
-    if (s.status === 'fulfilled') setDashboard(s.value);
-    if (a.status === 'fulfilled') setApplications(a.value);
-    if (p.status === 'fulfilled') setPayments(p.value);
+    if (s.status === 'fulfilled') setDashboard(s.value ?? null);
+    if (a.status === 'fulfilled') setApplications(Array.isArray(a.value) ? a.value : []);
+    if (p.status === 'fulfilled') setPayments(Array.isArray(p.value) ? p.value : []);
 
     setErrors(
       [s, a, p]
@@ -103,28 +103,31 @@ export function SuperadminDataProvider({ children }: { children: ReactNode }) {
     async (item: QueueItem, decision: Decision, reason?: string) => {
       if (item.kind === 'application') {
         await processApplication(item.id, decision === 'approve' ? 'APPROVE' : 'REJECT', reason);
-        setApplications((list) => list.filter((a) => a.id !== item.id));
+        setApplications((list) => (Array.isArray(list) ? list.filter((a) => a.id !== item.id) : []));
       } else {
         await verifyPayment(item.id, decision === 'approve' ? 'VERIFY' : 'REJECT', reason);
-        setPayments((list) => list.filter((p) => p.id !== item.id));
+        setPayments((list) => (Array.isArray(list) ? list.filter((p) => p.id !== item.id) : []));
       }
       refresh();
     },
     [refresh],
   );
 
+  const safeApplications = Array.isArray(applications) ? applications : [];
+  const safePayments = Array.isArray(payments) ? payments : [];
+
   const queue = useMemo(
     () =>
-      [...applications.map(applicationToItem), ...payments.map(paymentToItem)].sort(
+      [...safeApplications.map(applicationToItem), ...safePayments.map(paymentToItem)].sort(
         (x, y) => parseServerDate(x.submittedAt).getTime() - parseServerDate(y.submittedAt).getTime(),
       ),
-    [applications, payments],
+    [safeApplications, safePayments],
   );
 
   const value: SuperadminData = {
     dashboard,
     queue,
-    counts: { applications: applications.length, payments: payments.length },
+    counts: { applications: safeApplications.length, payments: safePayments.length },
     status,
     refreshing,
     errors,

@@ -41,7 +41,7 @@ const MAX_PULL_PAGES = 50;
 
 const EMPTY_COUNTS: Record<QueueStatus, number> = { pending: 0, syncing: 0, failed: 0, conflict: 0 };
 
-class SyncEngine {
+export const syncEngine = new (class SyncEngine {
   private state: SyncState = {
     userId: null,
     phase: 'idle',
@@ -262,7 +262,8 @@ class SyncEngine {
       await setStatus(db, ids, 'syncing');
       let results: MutationResult[];
       try {
-        results = (await this.withAuth(() => pushMutations(batch))).results;
+        const pushRes = await this.withAuth(() => pushMutations(batch));
+        results = Array.isArray(pushRes?.results) ? pushRes.results : [];
       } catch (error) {
         const kind = error instanceof SyncHttpError ? error.kind : 'server';
         // Network/auth/forbidden don't count against the items; a server error does.
@@ -314,9 +315,15 @@ class SyncEngine {
     let window: { collection_days: number; reading_days: number; notification_days: number } | null = null;
     for (let page = 0; page < MAX_PULL_PAGES; page++) {
       const result = await this.withAuth(() => pullChanges(cursor));
-      applied += await applyPulled(db, result.changes);
-      cursor = result.cursor;
-      window = result.window;
+      if (!result || typeof result !== 'object') break;
+      const changes = Array.isArray(result.changes) ? result.changes : [];
+      applied += await applyPulled(db, changes);
+      if (typeof result.cursor === 'number' && !Number.isNaN(result.cursor)) {
+        cursor = result.cursor;
+      }
+      if (result.window) {
+        window = result.window;
+      }
       await setMeta(db, 'cursor', cursor);
       if (!result.has_more) break;
     }
@@ -339,7 +346,7 @@ class SyncEngine {
     try {
       const status = await this.withAuth(() => syncStatus());
       this.lastStatusAt = Date.now();
-      if (this.state.userId && status.offline_session_expires_at) {
+      if (this.state.userId && status?.offline_session_expires_at) {
         await extendOfflineSession(this.state.userId, status.offline_session_expires_at);
         this.set({ offlineSessionExpiresAt: status.offline_session_expires_at });
       }
@@ -347,7 +354,4 @@ class SyncEngine {
       if (error instanceof SyncHttpError && error.kind !== 'server') throw error;
     }
   }
-}
-
-export const syncEngine = new SyncEngine();
-export type { SyncEngine };
+})();
