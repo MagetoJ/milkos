@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Banknote, History, Home, LogOut, Settings, type LucideIcon } from 'lucide-react';
+import { LoadingScreen } from '@/app/_components/loading-spinner';
 import { useActiveRefresh } from '@/app/hooks/use-active-refresh';
 import { homeFor, loginUrl } from '@/lib/auth';
 import { bootSession, signOutEverywhere } from '@/lib/offline/auth';
@@ -36,7 +37,7 @@ export default function FarmerLayout({ children }: { children: ReactNode }) {
   }, []);
 
   if (state.status === 'checking') {
-    return <div className="flex min-h-dvh items-center justify-center bg-mo-canvas text-sm text-mo-muted" role="status">Checking your access…</div>;
+    return <LoadingScreen />;
   }
   if (state.status === 'blocked') {
     return (

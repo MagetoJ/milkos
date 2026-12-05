@@ -44,6 +44,16 @@ export type Boot =
 
 const RENEW_BEFORE_MS = 24 * 60 * 60 * 1000;
 
+function apiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const raw = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) {
+    return `/api/v1${normalizedPath}`;
+  }
+  const base = raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
+  return `${base}${normalizedPath}`;
+}
+
 function bearer(token: string | null | undefined): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
@@ -59,7 +69,7 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
 /** Register this device for the signed-in user and store their offline session. Best effort. */
 export async function provisionDevice(token?: string | null): Promise<OfflineSessionRecord | null> {
   try {
-    const res = await fetch('/api/v1/devices/register', {
+    const res = await fetch(apiUrl('/devices/register'), {
       method: 'POST',
       credentials: 'same-origin',
       cache: 'no-store',
@@ -87,7 +97,7 @@ export function refreshWithDeviceSession(): Promise<'ok' | 'invalid' | 'unreacha
     const session = await getActiveSession();
     if (!session) return 'invalid' as const;
     try {
-      const res = await fetch('/api/v1/devices/session/refresh', {
+      const res = await fetch(apiUrl('/devices/session/refresh'), {
         method: 'POST',
         credentials: 'same-origin',
         cache: 'no-store',
@@ -115,7 +125,7 @@ export function refreshWithDeviceSession(): Promise<'ok' | 'invalid' | 'unreacha
 }
 
 async function fetchMe(token: string | null): Promise<{ status: number; me?: MeResponse; detail?: string }> {
-  const res = await fetch('/api/v1/auth/me', { credentials: 'same-origin', cache: 'no-store', headers: bearer(token) });
+  const res = await fetch(apiUrl('/auth/me'), { credentials: 'same-origin', cache: 'no-store', headers: bearer(token) });
   reportRequest(true);
   if (!res.ok) {
     const body = await readJson(res);
@@ -192,9 +202,9 @@ export async function signOutEverywhere(): Promise<{ keptChanges: number }> {
   const session = await getActiveSession();
   const token = typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
   try {
-    await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin', headers: bearer(token) });
+    await fetch(apiUrl('/auth/logout'), { method: 'POST', credentials: 'same-origin', headers: bearer(token) });
     if (session) {
-      await fetch('/api/v1/devices/session/revoke', {
+      await fetch(apiUrl('/devices/session/revoke'), {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
